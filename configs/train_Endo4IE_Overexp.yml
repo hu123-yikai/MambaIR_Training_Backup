@@ -1,0 +1,110 @@
+# GENERATE TIME: Sat Oct  4 20:22:58 2025
+# CMD:
+# basicsr/train.py -opt options/train/mambair/train_Endo4IE_Overexp.yml
+
+name: MambaIR_Endo4IE_Overexp
+model_type: MambaIRModel
+scale: 1
+num_gpu: 1
+manual_seed: 10
+
+# dataset and data loader settings
+datasets:
+  train:
+    task: Restoration
+    name: Endo4IE_Overexp
+    type: PairedImageDataset
+    dataroot_gt:
+      - /root/autodl-tmp/Endo4IE/Real-Overexp/train/Normal_frames
+    dataroot_lq:
+      - /root/autodl-tmp/Endo4IE/Real-Overexp/train/Overexposed
+    filename_tmpl: '{}'
+    io_backend:
+      type: disk
+
+    gt_size: 96
+    use_hflip: true
+    use_rot: true
+
+    # data loader
+    use_shuffle: true
+    num_worker_per_gpu: 2
+    batch_size_per_gpu: 2
+    dataset_enlarge_ratio: 100
+    prefetch_mode: ~
+
+  val:
+    name: Endo4IE_Overexp_val
+    type: PairedImageDataset
+    dataroot_gt: /root/autodl-tmp/Endo4IE/Real-Overexp/validation/Normal_frames
+    dataroot_lq: /root/autodl-tmp/Endo4IE/Real-Overexp/validation/Overexposed
+    filename_tmpl: '{}'
+    io_backend:
+      type: disk
+
+# network structures
+network_g:
+  type: MambaIR
+  upscale: 1
+  in_chans: 3
+  img_size: 64
+  img_range: 1.
+  d_state: 16
+  depths: [6, 6, 6, 6, 6, 6]
+  embed_dim: 180
+  mlp_ratio: 1.2
+  use_checkpoint: true
+  resi_connection: '1conv'
+
+# path
+path:
+  pretrain_network_g: ~
+  strict_load_g: true
+  resume_state: /root/autodl-tmp/MambaIR-main/MambaIR-main/experiments/MambaIR_Endo4IE_Overexp/training_states/185000.state
+
+# training settings
+train:
+  optim_g:
+    type: Adam
+    lr: !!float 2e-4
+    weight_decay: 0
+    betas: [0.9, 0.99]
+
+  scheduler:
+    type: MultiStepLR
+    milestones: [250000, 400000, 450000, 475000]
+    gamma: 0.5
+
+  total_iter: 500000
+
+  # losses
+  pixel_opt:
+    type: L1Loss
+    loss_weight: 1.0
+    reduction: mean
+
+# validation settings
+val:
+  val_freq: 2000
+  save_img: false
+
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 0
+      test_y_channel: false
+
+
+# logging settings
+logger:
+  print_freq: 100
+  save_checkpoint_freq: !!float 5e3
+  use_tb_logger: true
+  wandb:
+    project: ~
+    resume_id: ~
+
+# dist training settings
+dist_params:
+  backend: nccl
+  port: 29500

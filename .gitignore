@@ -1,0 +1,26 @@
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# logs / outputs
+logs/
+tensorboard/
+training_states/
+*.log
+
+# checkpoints / weights / large binaries
+models/
+*.pth
+*.pt
+*.ckpt
+*.bin
+*.safetensors
+
+# datasets
+data/
+datasets/
+
+# system
+.DS_Store
